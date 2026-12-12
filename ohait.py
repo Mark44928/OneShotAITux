@@ -39,6 +39,8 @@ ROAST_TIMEOUT = 30
 MODELS_TIMEOUT = 15
 MAX_INPUT_CHARS = 8000
 MAX_TOKENS = 2000
+MAX_MODEL_FAILURES = 2  # stop after 2 stalled models, go offline
+ATTEMPT_BUDGET_SEC = 20  # whole gateway attempt (catalog + models); then offline
 
 TUX = r"""
       .--.
@@ -226,11 +228,22 @@ def ask(text, system=CHAT_SYSTEM, offline=False, pinned=None, on_token=None):
             models = fetch_free_models()
         except Exception:
             models = []
+        failures = 0
+        import time as _time
+        deadline = _time.monotonic() + ATTEMPT_BUDGET_SEC
+        failures = 0
         for model_id in model_candidates(models, pinned):
+            remaining = deadline - _time.monotonic()
+            if remaining <= 1:
+                break  # budget spent: offline hint beats another stalled model
             try:
-                return ai_ask(text, model_id, system, on_token=on_token), model_id
+                return ai_ask(text, model_id, system, on_token=on_token,
+                              timeout=max(3, int(remaining))), model_id
             except Exception:
-                continue  # try next free model
+                failures += 1
+                if failures >= MAX_MODEL_FAILURES:
+                    break
+                continue
     return OFFLINE_HINT, None
 
 
@@ -339,8 +352,13 @@ def main(argv=None):
     elif stream:
         # TTY: thinking line while streaming into a buffer, then bubble.
         line, model_id = ask_with_thinking(prompt, system, False, pinned, color, sys.stdout, True)
-    else:
+    elif args.no_stream:
         line, model_id = ask(prompt, system=system, offline=False, pinned=pinned)
+    else:
+        # Piped stdout: still stream (first tokens ~1s vs 10-40s waits),
+        # buffer silently so the box still prints once, complete.
+        line, model_id = ask(prompt, system=system, offline=False, pinned=pinned,
+                             on_token=lambda _tok: None)
     show_answer(line, model_id, color)
     return 0
 
