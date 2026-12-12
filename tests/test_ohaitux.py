@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python3
-"""OhShotAITux tests: pure helpers + pipe behavior. Live test skips offline."""
+"""OneShotAITux tests: pure helpers + pipe behavior. Live test skips offline."""
 import os
 import subprocess
 import sys
@@ -40,12 +40,13 @@ check("candidates dedup + free only", ohaitux.model_candidates(fake) == ["acme/f
 line, model_id = ohaitux.ask("Hi!", offline=True)
 check("offline hint non-empty, no model", model_id is None and "offline" in line.lower())
 
-# --- cowsay bubble (present in Termux; skip-soft when absent) ---
-b = ohaitux.cowsay_tux("hello bubble")
-if b is None:
-    print("skip cowsay bubble (cowsay missing)")
-else:
-    check("cowsay bubble renders", "hello bubble" in b and ".--." in b)
+# --- boxed layout (pure) ---
+b = ohaitux.boxed_tux("hello bubble world", "acme/test:free")
+check("box has Tux corner label", b.splitlines()[0].startswith("╭ Tux "))
+check("box contains answer + figure", "hello bubble world" in b and ".--." in b)
+check("box credit line", "(via acme/test:free" in b)
+long_box = ohaitux.boxed_tux("word " * 40, None)
+check("box wraps long answers", all(len(ln) <= 66 for ln in long_box.splitlines()[1:-8] if ln.startswith("│")))
 
 # --- CLI behavior ---
 def run(args, inp=None):
@@ -58,14 +59,14 @@ def run(args, inp=None):
 
 r = run(["--offline", "Hi!"])
 check("offline one-shot exit 0", r.returncode == 0)
-check("offline shows Tux bubble", "o_o" in r.stdout and ".--." in r.stdout)
+check("offline shows boxed Tux", "o_o" in r.stdout and ".--." in r.stdout and "╭ Tux " in r.stdout)
 check("offline labels offline", "offline" in r.stdout.lower())
 
 r = run(["--offline"], inp="Hi!\n")
 check("piped prompt offline exit 0", r.returncode == 0 and "offline" in r.stdout.lower())
 
 r = run([])
-check("no prompt shows help exit 0", r.returncode == 0 and "OhShotAITux" in r.stdout)
+check("no prompt shows help exit 0", r.returncode == 0 and "OneShotAITux" in r.stdout)
 
 r = run(["--offline", "--code", "fizzbuzz"])
 check("code offline exit 0", r.returncode == 0)

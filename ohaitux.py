@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python3
-"""OhShotAITux — one-shot Kilo gateway chat, keyless. Tux answers, nothing else.
+"""OneShotAITux — one-shot Kilo gateway chat, keyless. Tux answers, nothing else.
 
     ohaitux "Hi!"
     echo "explain this code" | ohaitux "what does this do?"
@@ -19,7 +19,7 @@
     ohaitux --no-stream       wait for the full answer, then print it
 
  Env:
-    OHAITUX_MODEL / SKILO_MODEL   pin a model id
+    ONESHOT_MODEL / SKILO_MODEL   pin a model id
     KILO_API_KEY                  optional; anonymous free access works without
     NO_COLOR                      disables color when set
 """
@@ -28,7 +28,6 @@ import argparse
 import json
 import os
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -101,25 +100,51 @@ def model_candidates(models, pinned=None):
 
 def fetch_free_models(timeout=MODELS_TIMEOUT):
     req = urllib.request.Request(
-        f"{GATEWAY}/models", headers={"User-Agent": "OhShotAITux/0.1"}
+        f"{GATEWAY}/models", headers={"User-Agent": "OneShotAITux/0.1"}
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.load(resp)
     return [m for m in data.get("data", []) if is_free_model(m)]
 
 
-def cowsay_tux(line, width=72):
-    """Render `line` via `cowsay -f tux`; None when cowsay is unavailable."""
-    try:
-        proc = subprocess.run(
-            ["cowsay", "-f", "tux", "-W", str(width), line],
-            capture_output=True, text=True, timeout=10,
-        )
-    except Exception:
-        return None
-    if proc.returncode != 0 or not proc.stdout.strip():
-        return None
-    return proc.stdout.rstrip("\n")
+def wrap_text(text, width):
+    """Word-wrap plain text to `width` cols (long words hard-split)."""
+    words = " ".join(str(text).split()).split(" ")
+    lines, cur = [], ""
+    for w in words:
+        while len(w) > width:
+            if cur:
+                lines.append(cur)
+                cur = ""
+            lines.append(w[:width])
+            w = w[width:]
+        if not cur:
+            cur = w
+        elif len(cur) + 1 + len(w) <= width:
+            cur += " " + w
+        else:
+            lines.append(cur)
+            cur = w
+    if cur or not lines:
+        lines.append(cur)
+    return lines
+
+
+def boxed_tux(answer, model_id, width=64):
+    """Rounded box, ` Tux ` label on the top-left border, answer inside,
+    Tux figure below the box. Model credit sits under the figure."""
+    inner = max(20, width - 4)  # space between │ │ with 1-col padding each side
+    title = " Tux "
+    note = f"(via {model_id} · Kilo free gateway)" if model_id else "(offline — gateway unreachable or --offline)"
+    top_inner = max(0, width - len(title))
+    lines = [f"╭{title}{'─' * top_inner}╮"]
+    for chunk in wrap_text(answer, inner):
+        lines.append(f"│ {chunk:<{inner}} │")
+    lines.append(f"╰{'─' * width}╯")
+    lines.append("")
+    lines.extend(TUX.strip("\n").splitlines())
+    lines.append(note)
+    return "\n".join(lines)
 
 
 def ai_ask(text, model_id, system, on_token=None, timeout=ROAST_TIMEOUT):
@@ -136,7 +161,7 @@ def ai_ask(text, model_id, system, on_token=None, timeout=ROAST_TIMEOUT):
     }
     headers = {
         "Content-Type": "application/json",
-        "User-Agent": "OhShotAITux/0.1",
+        "User-Agent": "OneShotAITux/0.1",
     }
     key = os.environ.get("KILO_API_KEY", "").strip()
     if key:
@@ -196,15 +221,14 @@ def ask(text, system=CHAT_SYSTEM, offline=False, pinned=None, on_token=None):
 
 
 def show_answer(line, model_id, color):
-    """Print the answer once: cowsay bubble when available."""
-    bubble = cowsay_tux(line)
-    if bubble is not None:
-        print(bubble)
-    else:
-        print(TUX.rstrip())
-        print(f"{'\033[1m' if color else ''}Tux:{'\033[0m' if color else ''} {line}")
-    note = f"(via {model_id} · Kilo free gateway)" if model_id else "(offline — gateway unreachable or --offline)"
-    print(f"{'\033[2m' if color else ''}{note}{'\033[0m' if color else ''}")
+    """Print the answer once, in the boxed Tux layout (color: bold label)."""
+    boxed = boxed_tux(line, model_id)
+    if color:
+        rows = boxed.splitlines()
+        rows[0] = rows[0].replace(" Tux ", "\033[1m Tux \033[0m", 1)
+        rows[-1] = f"\033[2m{rows[-1]}\033[0m"
+        boxed = "\n".join(rows)
+    print(boxed)
 
 
 def ask_with_thinking(text, system, offline, pinned, color, out, stream):
@@ -240,7 +264,7 @@ def ask_with_thinking(text, system, offline, pinned, color, out, stream):
     return result
 
 
-HELP = """OhShotAITux — one-shot Kilo chat. Tux answers, nothing else.
+HELP = """OneShotAITux — one-shot Kilo chat. Tux answers, nothing else.
 
     ohaitux "Hi!"
     echo "what does this do?" | ohaitux
@@ -254,13 +278,13 @@ Options:
     --no-stream      wait for the full answer, then print it
     --no-color       plain output (also honors NO_COLOR)
 
-Env: OHAITUX_MODEL / SKILO_MODEL, KILO_API_KEY (optional, keyless works)
+Env: ONESHOT_MODEL / SKILO_MODEL, KILO_API_KEY (optional, keyless works)
 Gate: https://ai-gateway.kilo.ai/api/v1 (anonymous free models)
 """
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(add_help=True, description="OhShotAITux one-shot chat.")
+    ap = argparse.ArgumentParser(add_help=True, description="OneShotAITux one-shot chat.")
     ap.add_argument("prompt", nargs="*", help="one-shot prompt (or pipe via stdin)")
     ap.add_argument("--code", action="store_true", help="code-only answer")
     ap.add_argument("--offline", action="store_true", help="no network")
@@ -291,7 +315,7 @@ def main(argv=None):
         print(HELP)
         return 0
 
-    pinned = (args.model or os.environ.get("OHAITUX_MODEL")
+    pinned = (args.model or os.environ.get("ONESHOT_MODEL")
               or os.environ.get("SKILO_MODEL") or None)
     system = CODE_SYSTEM if args.code else CHAT_SYSTEM
     stream = not args.no_stream and sys.stdout.isatty() and not args.offline

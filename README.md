@@ -1,4 +1,4 @@
-# OhShotAITux
+# OneShotAITux
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -6,17 +6,15 @@
 
 ```bash
 ohaitux "Hi!"
+# ╭ Tux ───────────────────────────────────────────╮
+# │ Hello, how can Tux help you?                   │
+# ╰────────────────────────────────────────────────╯
+#
 #       .--.
 #      |o_o |
-#      |:_/ |
-#     //   \ \
-#    (|     | )
-#   /'\_   _/`\
-#   \___)=(___/
-# Tux: Hello, how can Tux help you?
 ```
 
-(The real output is a `cowsay -f tux` bubble — see below.)
+(The real output is a boxed Tux panel — see below.)
 
 One prompt in, one answer out. No REPL, no modes to learn, no API key, no `pip install` — Python standard library only. Works on Termux and Linux.
 
@@ -33,28 +31,27 @@ make install                       # -> $PREFIX/bin/ohaitux (Termux default)
 ## How it works
 
 1. You ask: `ohaitux "prompt"` (or pipe text on stdin; pipe + prompt combine).
-2. OhShotAITux fetches the [Kilo AI Gateway](https://kilo.ai/docs/gateway) catalog (`GET /api/v1/models`, no auth), filters to **free** models (`:free` suffix or `isFree`), and auto-picks one (`preferredIndex` wins). Failures fall through to the next free model.
+2. OneShotAITux fetches the [Kilo AI Gateway](https://kilo.ai/docs/gateway) catalog (`GET /api/v1/models`, no auth), filters to **free** models (`:free` suffix or `isFree`), and auto-picks one (`preferredIndex` wins). Failures fall through to the next free model.
 3. It streams the answer in (`POST /chat/completions`, `stream: true`, `max_tokens: 1000`). On a terminal a single `thinking…` line animates in place, then clears when the answer lands.
-4. The answer prints **once**, inside a `cowsay -f tux` bubble (embedded ASCII Tux when `cowsay` is absent). Answers are written for tty streaming; piped stdout gets the full answer at once.
+4. The answer prints **once**, inside a boxed Tux panel (rounded box drawn in-process, Tux figure below it). Answers are written for tty streaming; piped stdout gets the full answer at once.
 
-No key needed for free models (anonymous allowance: 200 req/h/IP). Optional `KILO_API_KEY` unlocks paid models too. Pin one with `--model ID`, `OHAITUX_MODEL`, or `SKILO_MODEL`. Don't hardcode a free model id — availability churns; `--list-models` is the live truth.
+No key needed for free models (anonymous allowance: 200 req/h/IP). Optional `KILO_API_KEY` unlocks paid models too. Pin one with `--model ID`, `ONESHOT_MODEL`, or `SKILO_MODEL`. Don't hardcode a free model id — availability churns; `--list-models` is the live truth.
 
 ## Real output
 
 ```
 $ ohaitux "Hi!"
- ______________________________
-< Hello, how can Tux help you? >
- ------------------------------
-   \
-    \
-        .--.
-       |o_o |
-       |:_/ |
-      //   \ \
-     (|     | )
-    /'\_   _/`\
-    \___)=(___/
+╭ Tux ─────────────────────────────────────────────────╮
+│ Hello, how can Tux help you?                         │
+╰──────────────────────────────────────────────────────╯
+
+      .--.
+     |o_o |
+     |:_/ |
+    //   \ \
+   (|     | )
+  /'\_   _/`\
+  \___)=(___/
 (via nvidia/nemotron-3.5-lightning:free · Kilo free gateway)
 ```
 

@@ -1,6 +1,6 @@
-# Contributing to OhShotAITux
+# Contributing to OneShotAITux
 
-Thanks for wanting to improve OhShotAITux! A few ground rules before you code.
+Thanks for wanting to improve OneShotAITux! A few ground rules before you code.
 
 ## Ground rules
 
