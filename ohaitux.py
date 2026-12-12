@@ -1,0 +1,311 @@
+#!/data/data/com.termux/files/usr/bin/env python3
+"""OhShotAITux — one-shot Kilo gateway chat, keyless. Tux answers, nothing else.
+
+    ohaitux "Hi!"
+    echo "explain this code" | ohaitux "what does this do?"
+    ohaitux --code "fizzbuzz in python"
+
+ One prompt in, one answer out. Free models only (anonymous Kilo
+ gateway, 200 req/h/IP), auto-picked from the live catalog. Stdlib
+ only, no pip installs. Answers stream to stdout; spinner to stderr.
+
+ Usage:
+    ohaitux "prompt"          one-shot chat (streaming on a tty)
+    ohaitux --code "prompt"   code-only answer
+    ohaitux --offline         (no network mode) prints Tux + help hint
+    ohaitux --model ID        pin a model id (default: auto-pick free)
+    ohaitux --list-models     list free models the gateway offers
+    ohaitux --no-color        plain output (also honors NO_COLOR)
+    ohaitux --no-stream       wait for the full answer, then print it
+
+ Env:
+    OHAITUX_MODEL / SKILO_MODEL   pin a model id
+    KILO_API_KEY                  optional; anonymous free access works without
+    NO_COLOR                      disables color when set
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+GATEWAY = "https://ai-gateway.kilo.ai/api/v1"
+ROAST_TIMEOUT = 30
+MODELS_TIMEOUT = 15
+MAX_INPUT_CHARS = 8000
+MAX_TOKENS = 1000
+
+TUX = r"""
+      .--.
+     |o_o |
+     |:_/ |
+    //   \ \
+   (|     | )
+  /'\_   _/`\
+  \___)=(___/
+"""
+
+OFFLINE_HINT = (
+    "I'm offline right now (gateway unreachable, or --offline). "
+    "Fix the network or drop --offline and ask again — Tux will answer."
+)
+
+CHAT_SYSTEM = "You are Tux, the friendly Linux penguin assistant. Answer helpfully and concisely."
+CODE_SYSTEM = "You are Tux, a coding assistant. Output ONLY valid code, no markdown fences, no explanation."
+
+
+def is_free_model(m):
+    # Keyless anonymous access only works for models the gateway marks
+    # free: `:free` suffix OR isFree flag. Zero-pricing alone is NOT
+    # enough (some paid ids list 0 prompt price but still 401 keyless).
+    mid = str(m.get("id", ""))
+    return mid.endswith(":free") or m.get("isFree") is True
+
+
+def pick_free_model(models, pinned=None):
+    """Auto-pick the best free model: pinned > preferredIndex > first."""
+    free = [m for m in models if is_free_model(m)]
+    if not free:
+        return None
+    if pinned:
+        for m in free:
+            if m.get("id") == pinned:
+                return m["id"]
+        return pinned  # trust the user even if not listed
+    def rank(m):
+        idx = m.get("preferredIndex")
+        return (0, idx) if isinstance(idx, (int, float)) else (1, 0)
+    free.sort(key=rank)
+    return free[0]["id"]
+
+
+def model_candidates(models, pinned=None):
+    """Ordered candidate ids: pinned first, then free catalog order."""
+    out = []
+    if pinned:
+        out.append(pinned)
+    first = pick_free_model(models) if models else None
+    if first and first not in out:
+        out.append(first)
+    for m in models:
+        if is_free_model(m) and m.get("id") not in out:
+            out.append(m["id"])
+    return out
+
+
+def fetch_free_models(timeout=MODELS_TIMEOUT):
+    req = urllib.request.Request(
+        f"{GATEWAY}/models", headers={"User-Agent": "OhShotAITux/0.1"}
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.load(resp)
+    return [m for m in data.get("data", []) if is_free_model(m)]
+
+
+def cowsay_tux(line, width=72):
+    """Render `line` via `cowsay -f tux`; None when cowsay is unavailable."""
+    try:
+        proc = subprocess.run(
+            ["cowsay", "-f", "tux", "-W", str(width), line],
+            capture_output=True, text=True, timeout=10,
+        )
+    except Exception:
+        return None
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return None
+    return proc.stdout.rstrip("\n")
+
+
+def ai_ask(text, model_id, system, on_token=None, timeout=ROAST_TIMEOUT):
+    """One chat completion (streaming when on_token given). Returns text."""
+    body = {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": text[:MAX_INPUT_CHARS]},
+        ],
+        "max_tokens": MAX_TOKENS,
+        "temperature": 0.7,
+        "stream": on_token is not None,
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "OhShotAITux/0.1",
+    }
+    key = os.environ.get("KILO_API_KEY", "").strip()
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(
+        f"{GATEWAY}/chat/completions",
+        data=json.dumps(body).encode(),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if on_token is None:
+            data = json.load(resp)
+            msg = data["choices"][0]["message"]
+            content = (msg.get("content") or "").strip()
+            if not content:
+                raise ValueError("empty completion (reasoning-only response)")
+            return " ".join(content.split())
+        # streaming: SSE lines, accumulate delta.content
+        answer = ""
+        for raw in resp:
+            line = raw.decode("utf-8", "ignore").strip()
+            if not line.startswith("data:"):
+                continue
+            payload = line[5:].strip()
+            if payload == "[DONE]":
+                break
+            try:
+                chunk = json.loads(payload)
+            except Exception:
+                continue
+            choices = chunk.get("choices") or []
+            if not choices:
+                continue
+            content = (choices[0].get("delta") or {}).get("content") or ""
+            if content:
+                answer += content
+                on_token(content)
+        if not answer.strip():
+            raise ValueError("empty stream (reasoning-only?)")
+        return answer
+
+
+def ask(text, system=CHAT_SYSTEM, offline=False, pinned=None, on_token=None):
+    """Return (answer, model_id_or_None). Never raises."""
+    if not offline:
+        try:
+            models = fetch_free_models()
+        except Exception:
+            models = []
+        for model_id in model_candidates(models, pinned):
+            try:
+                return ai_ask(text, model_id, system, on_token=on_token), model_id
+            except Exception:
+                continue  # try next free model
+    return OFFLINE_HINT, None
+
+
+def show_answer(line, model_id, color):
+    """Print the answer once: cowsay bubble when available."""
+    bubble = cowsay_tux(line)
+    if bubble is not None:
+        print(bubble)
+    else:
+        print(TUX.rstrip())
+        print(f"{'\033[1m' if color else ''}Tux:{'\033[0m' if color else ''} {line}")
+    note = f"(via {model_id} · Kilo free gateway)" if model_id else "(offline — gateway unreachable or --offline)"
+    print(f"{'\033[2m' if color else ''}{note}{'\033[0m' if color else ''}")
+
+
+def ask_with_thinking(text, system, offline, pinned, color, out, stream):
+    """Ask; on a tty show one `thinking…` line, always cleared after."""
+    live = color and out.isatty() and stream
+    if not live:
+        return ask(text, system=system, offline=offline, pinned=pinned,
+                   on_token=None)
+    stop = threading.Event()
+    streamed = []
+
+    def think():
+        n = 0
+        while not stop.is_set():
+            n += 1
+            out.write(f"\rthinking{'.' * (n % 4)}\033[K")
+            out.flush()
+            stop.wait(0.4)
+
+    def emit(tok):
+        streamed.append(tok)
+
+    t = threading.Thread(target=think, daemon=True)
+    t.start()
+    try:
+        # stream into buffer only (thinking owns the line); print after clear
+        result = ask(text, system=system, offline=offline, pinned=pinned, on_token=emit)
+    finally:
+        stop.set()
+        t.join(timeout=1)
+        out.write("\r\033[K")
+        out.flush()
+    return result
+
+
+HELP = """OhShotAITux — one-shot Kilo chat. Tux answers, nothing else.
+
+    ohaitux "Hi!"
+    echo "what does this do?" | ohaitux
+    ohaitux --code "fizzbuzz in python"
+
+Options:
+    --code           code-only answer
+    --offline        no network (prints Tux + offline hint)
+    --model ID       pin a model id (default: auto-pick free; see --list-models)
+    --list-models    list free models from the Kilo gateway
+    --no-stream      wait for the full answer, then print it
+    --no-color       plain output (also honors NO_COLOR)
+
+Env: OHAITUX_MODEL / SKILO_MODEL, KILO_API_KEY (optional, keyless works)
+Gate: https://ai-gateway.kilo.ai/api/v1 (anonymous free models)
+"""
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(add_help=True, description="OhShotAITux one-shot chat.")
+    ap.add_argument("prompt", nargs="*", help="one-shot prompt (or pipe via stdin)")
+    ap.add_argument("--code", action="store_true", help="code-only answer")
+    ap.add_argument("--offline", action="store_true", help="no network")
+    ap.add_argument("--model", default=None, help="pin a free model id")
+    ap.add_argument("--list-models", action="store_true", help="list free gateway models")
+    ap.add_argument("--no-stream", action="store_true", help="wait for full answer")
+    ap.add_argument("--no-color", action="store_true", help="plain output")
+    args = ap.parse_args(argv)
+
+    color = not args.no_color and not os.environ.get("NO_COLOR") and sys.stdout.isatty()
+
+    if args.list_models:
+        try:
+            models = fetch_free_models()
+        except Exception as exc:
+            print(f"Could not reach the gateway: {exc}", file=sys.stderr)
+            return 1
+        for m in models:
+            print(m["id"])
+        return 0
+
+    prompt = " ".join(args.prompt).strip()
+    if not sys.stdin.isatty():
+        piped = sys.stdin.read().strip()
+        if piped:
+            prompt = (piped + "\n\n" + prompt).strip() if prompt else piped
+    if not prompt:
+        print(HELP)
+        return 0
+
+    pinned = (args.model or os.environ.get("OHAITUX_MODEL")
+              or os.environ.get("SKILO_MODEL") or None)
+    system = CODE_SYSTEM if args.code else CHAT_SYSTEM
+    stream = not args.no_stream and sys.stdout.isatty() and not args.offline
+
+    if args.offline:
+        line, model_id = OFFLINE_HINT, None
+    elif stream:
+        # TTY: thinking line while streaming into a buffer, then bubble.
+        line, model_id = ask_with_thinking(prompt, system, False, pinned, color, sys.stdout, True)
+    else:
+        line, model_id = ask(prompt, system=system, offline=False, pinned=pinned)
+    show_answer(line, model_id, color)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OhShotAITux — one-shot Kilo chat, keyless</title>
+<meta name="description" content="One-shot Kilo gateway chat with no API key. ohaitux asks, Tux answers in a cowsay bubble. Python stdlib only, Termux and Linux.">
+<meta name="author" content="Mark44928">
+<meta name="theme-color" content="#1e3a5f">
+<link rel="canonical" href="https://mark44928.github.io/OhShotAITux/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mark44928">
+<meta property="og:title" content="OhShotAITux — one-shot Kilo chat, keyless">
+<meta property="og:description" content="ohaitux asks, Tux answers. One-shot keyless Kilo free-model chat in a cowsay bubble. Python stdlib only.">
+<meta property="og:url" content="https://mark44928.github.io/OhShotAITux/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="OhShotAITux — one-shot Kilo chat, keyless">
+<meta name="twitter:description" content="ohaitux asks, Tux answers. One-shot keyless Kilo free-model chat in a cowsay bubble.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "OhShotAITux", "url": "https://mark44928.github.io/OhShotAITux/", "description": "One-shot Kilo gateway chat, keyless. Free models auto-picked, answers in a cowsay Tux bubble. Python stdlib only.", "author": {"@type": "Person", "name": "Mark44928", "url": "https://github.com/Mark44928"}, "license": "https://github.com/Mark44928/OhShotAITux/blob/main/LICENSE", "programmingLanguage": "Python", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Android, Linux"}</script>
+<style>
+:root{--bg:#eef2f7;--card:#ffffff;--fg:#17201d;--muted:#5b6b66;--accent:#1e3a5f;--line:#dbe4ef}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:780px;margin:2rem auto;background:var(--card);color:var(--fg);line-height:1.7;padding:2.5rem 2.75rem;border-radius:10px;box-shadow:0 1px 3px rgba(23,32,29,.08);border-top:3px solid var(--accent)}
+h1{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:2.1rem;margin:0 0 .4rem}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:1.2rem;margin:2rem 0 .8rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+p,li{color:var(--muted)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+pre{background:#17201d;color:#dbeafe;border-radius:8px;padding:1.1rem 1.25rem;overflow-x:auto;font-size:.85rem;line-height:1.55}
+code{background:#eef2f7;padding:.1em .35em;border-radius:4px;font-size:.9em;color:#17201d}
+footer{color:var(--muted);font-size:.85rem;margin-top:3rem}
+ul{padding-left:1.25rem}
+@media(max-width:600px){body{margin:0;border-radius:0;padding:1.5rem}}
+</style>
+</head>
+<body>
+<h1>OhShotAITux</h1>
+<p><strong>One-shot Kilo chat. Keyless.</strong> <code>ohaitux "Hi!"</code> — Tux answers in a <code>cowsay -f tux</code> bubble. No REPL to learn, no API key, no account. Python standard library only, Termux + Linux.</p>
+<p><a href="https://github.com/Mark44928/OhShotAITux">Source</a> · <a href="https://github.com/Mark44928/OhShotAITux/blob/main/README.md">README</a></p>
+
+<h2>Quick start</h2>
+<pre>ohaitux "Hi!"
+echo "explain this code" | ohaitux
+ohaitux --code "fizzbuzz in python" &gt; fizz.py
+ohaitux --list-models
+make install</pre>
+
+<h2>Real output</h2>
+<pre>$ ohaitux "Hi!"
+ ______________________________
+&lt; Hello, how can Tux help you? &gt;
+ ------------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+(via nvidia/nemotron-3.5-lightning:free · Kilo free gateway)</pre>
+<p>(Auto-picked model varies; the answer is generated live.)</p>
+
+<h2>How it works</h2>
+<p>Fetches the Kilo catalog, filters to free models (<code>:free</code> / <code>isFree</code>), auto-picks one, streams the answer. On a tty a single <code>thinking…</code> line clears before the bubble prints. Gateway down? Tux says so — <code>--offline</code> sends nothing anywhere.</p>
+
+<h2>More from Mark44928</h2>
+<ul>
+<li><a href="https://github.com/Mark44928/OhMyTux">OhMyTux</a> — pipe anything to Tux, get roasted</li>
+<li><a href="https://github.com/Mark44928/Pythonator">Pythonator</a> — dependency-free calculator REPL</li>
+<li><a href="https://github.com/Mark44928">GitHub profile</a> · <a href="https://mark44928.github.io/Mark44928/">project hub</a></li>
+</ul>
+<footer>MIT · Termux + Linux · by <a href="https://github.com/Mark44928">Mark44928</a></footer>
+</body>
+</html>
