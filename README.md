@@ -83,4 +83,5 @@ make check   # compile + unit tests + pipe behavior (live test skips when offlin
 - [OhMyTux](https://github.com/Mark44928/OhMyTux) — pipe anything to Tux, get roasted
 - [Pythonator](https://github.com/Mark44928/Pythonator) — dependency-free calculator REPL
 - [SnakTUI](https://github.com/Mark44928/SnakTUI) — neon terminal Snake
+- [KeylessChat](https://github.com/Mark44928/KeylessChat) — free-model browser chat (no login)
 - Full hub: [Mark44928](https://mark44928.github.io/Mark44928/)
