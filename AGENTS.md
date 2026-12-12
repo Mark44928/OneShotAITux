@@ -2,7 +2,7 @@
 
 ## Project
 
-Tiny Python CLI (stdlib only, no deps, no build): one-shot Kilo gateway chat. `ohaitux "prompt"` (or piped stdin) gets one streamed answer from a keyless free model, printed once in a boxed Tux panel. Sibling of OhMyTux (roasts) — this one just answers. Termux + Linux. One file ships: `ohaitux.py`. Tests in `tests/test_ohaitux.py` (pure helpers + pipe behavior + live-gateway smoke that skips when offline).
+Tiny Python CLI (stdlib only, no deps, no build): one-shot Kilo gateway chat. `ohait "prompt"` (or piped stdin) gets one streamed answer from a keyless free model, printed once in a boxed Tux panel. Sibling of OhMyTux (roasts) — this one just answers. Termux + Linux. One file ships: `ohait.py`. Tests in `tests/test_ohait.py` (pure helpers + pipe behavior + live-gateway smoke that skips when offline).
 
 ## Termux Notes
 
@@ -25,14 +25,14 @@ Tiny Python CLI (stdlib only, no deps, no build): one-shot Kilo gateway chat. `o
 
 ```bash
 make check
-make install                      # -> $PREFIX/bin/ohaitux
-python3 ohaitux.py "Hi!"
-echo "explain this" | python3 ohaitux.py
-python3 ohaitux.py --list-models
+make install                      # -> $PREFIX/bin/ohait
+python3 ohait.py "Hi!"
+echo "explain this" | python3 ohait.py
+python3 ohait.py --list-models
 ```
 
 ## Tasks
 
-- New flag/mode: keep one-shot semantics; add checks in `tests/test_ohmytux.py` style (tests/test_ohaitux.py).
+- New flag/mode: keep one-shot semantics; add checks in `tests/test_ohmytux.py` style (tests/test_ohait.py).
 - Model picking change: `is_free_model` / `pick_free_model` / `model_candidates` are pure — test them with fake catalogs first.
 - Gateway change: base URL is `https://ai-gateway.kilo.ai/api/v1` (OpenAI-compatible `/models`, `/chat/completions`, SSE `data:` chunks). Verify against live docs before changing; free = `:free` or `isFree`, 200 req/h/IP anonymous.

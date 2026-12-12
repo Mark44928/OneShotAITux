@@ -3,8 +3,8 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ohaitux"
-version = "0.1.0"
+name = "ohait"
+version = "0.2.0"
 description = "One-shot Kilo gateway chat, keyless. Tux answers in a boxed panel. Stdlib only."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -13,7 +13,7 @@ authors = [{ name = "Mark44928" }]
 keywords = ["tux", "chat", "cli", "termux", "linux", "kilo", "free-models"]
 
 [project.scripts]
-ohaitux = "ohaitux:main"
+ohait = "ohait:main"
 
 [tool.setuptools]
-py-modules = ["ohaitux"]
+py-modules = ["ohait"]

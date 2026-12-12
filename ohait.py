@@ -1,22 +1,22 @@
 #!/data/data/com.termux/files/usr/bin/env python3
 """OneShotAITux — one-shot Kilo gateway chat, keyless. Tux answers, nothing else.
 
-    ohaitux "Hi!"
-    echo "explain this code" | ohaitux "what does this do?"
-    ohaitux --code "fizzbuzz in python"
+    ohait "Hi!"
+    echo "explain this code" | ohait "what does this do?"
+    ohait --code "fizzbuzz in python"
 
  One prompt in, one answer out. Free models only (anonymous Kilo
  gateway, 200 req/h/IP), auto-picked from the live catalog. Stdlib
  only, no pip installs. Answers stream to stdout; spinner to stderr.
 
  Usage:
-    ohaitux "prompt"          one-shot chat (streaming on a tty)
-    ohaitux --code "prompt"   code-only answer
-    ohaitux --offline         (no network mode) prints Tux + help hint
-    ohaitux --model ID        pin a model id (default: auto-pick free)
-    ohaitux --list-models     list free models the gateway offers
-    ohaitux --no-color        plain output (also honors NO_COLOR)
-    ohaitux --no-stream       wait for the full answer, then print it
+    ohait "prompt"          one-shot chat (streaming on a tty)
+    ohait --code "prompt"   code-only answer
+    ohait --offline         (no network mode) prints Tux + help hint
+    ohait --model ID        pin a model id (default: auto-pick free)
+    ohait --list-models     list free models the gateway offers
+    ohait --no-color        plain output (also honors NO_COLOR)
+    ohait --no-stream       wait for the full answer, then print it
 
  Env:
     ONESHOT_MODEL / SKILO_MODEL   pin a model id
@@ -266,9 +266,9 @@ def ask_with_thinking(text, system, offline, pinned, color, out, stream):
 
 HELP = """OneShotAITux — one-shot Kilo chat. Tux answers, nothing else.
 
-    ohaitux "Hi!"
-    echo "what does this do?" | ohaitux
-    ohaitux --code "fizzbuzz in python"
+    ohait "Hi!"
+    echo "what does this do?" | ohait
+    ohait --code "fizzbuzz in python"
 
 Options:
     --code           code-only answer

@@ -4,11 +4,11 @@ BINDIR ?= $(PREFIX)/bin
 .PHONY: check install uninstall
 
 check:
-	python3 -m py_compile ohaitux.py tests/test_ohaitux.py && echo "compile: OK"
-	python3 tests/test_ohaitux.py
+	python3 -m py_compile ohait.py tests/test_ohait.py && echo "compile: OK"
+	python3 tests/test_ohait.py
 
 install:
-	install -m 755 ohaitux.py $(DESTDIR)$(BINDIR)/ohaitux
+	install -m 755 ohait.py $(DESTDIR)$(BINDIR)/ohait
 
 uninstall:
-	rm -f $(DESTDIR)$(BINDIR)/ohaitux
+	rm -f $(DESTDIR)$(BINDIR)/ohait

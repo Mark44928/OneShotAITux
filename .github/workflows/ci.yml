@@ -22,4 +22,4 @@ jobs:
       - name: Check
         run: make check
       - name: Smoke (offline one-shot)
-        run: python3 ohaitux.py --offline "Hi!"
+        run: python3 ohait.py --offline "Hi!"

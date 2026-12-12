@@ -5,7 +5,7 @@
 **One-shot Kilo gateway chat. Keyless. Tux answers, nothing else.** · [**Live page**](https://mark44928.github.io/OneShotAITux/)
 
 ```bash
-ohaitux "Hi!"
+ohait "Hi!"
 # ╭ Tux ───────────────────────────────────────────╮
 # │ Hello, how can Tux help you?                   │
 # ╰────────────────────────────────────────────────╯
@@ -21,16 +21,16 @@ One prompt in, one answer out. No REPL, no modes to learn, no API key, no `pip i
 ## Quick start
 
 ```bash
-python3 ohaitux.py "Hi!"
-echo "explain this code" | python3 ohaitux.py
-python3 ohaitux.py --code "fizzbuzz in python" > fizz.py
-python3 ohaitux.py --list-models   # today's free models (keyless)
-make install                       # -> $PREFIX/bin/ohaitux (Termux default)
+python3 ohait.py "Hi!"
+echo "explain this code" | python3 ohait.py
+python3 ohait.py --code "fizzbuzz in python" > fizz.py
+python3 ohait.py --list-models   # today's free models (keyless)
+make install                       # -> $PREFIX/bin/ohait (Termux default)
 ```
 
 ## How it works
 
-1. You ask: `ohaitux "prompt"` (or pipe text on stdin; pipe + prompt combine).
+1. You ask: `ohait "prompt"` (or pipe text on stdin; pipe + prompt combine).
 2. OneShotAITux fetches the [Kilo AI Gateway](https://kilo.ai/docs/gateway) catalog (`GET /api/v1/models`, no auth), filters to **free** models (`:free` suffix or `isFree`), and auto-picks one (`preferredIndex` wins). Failures fall through to the next free model.
 3. It streams the answer in (`POST /chat/completions`, `stream: true`, `max_tokens: 1000`). On a terminal a single `thinking…` line animates in place, then clears when the answer lands.
 4. The answer prints **once**, inside a boxed Tux panel (rounded box drawn in-process, Tux figure below it). Answers are written for tty streaming; piped stdout gets the full answer at once.
@@ -40,7 +40,7 @@ No key needed for free models (anonymous allowance: 200 req/h/IP). Optional `KIL
 ## Real output
 
 ```
-$ ohaitux "Hi!"
+$ ohait "Hi!"
 ╭ Tux ─────────────────────────────────────────────────╮
 │ Hello, how can Tux help you?                         │
 ╰──────────────────────────────────────────────────────╯
