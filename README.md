@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**One-shot Kilo gateway chat. Keyless. Tux answers, nothing else.**
+**One-shot Kilo gateway chat. Keyless. Tux answers, nothing else.** · [**Live page**](https://mark44928.github.io/OneShotAITux/)
 
 ```bash
 ohaitux "Hi!"

@@ -4,16 +4,16 @@ Thanks for wanting to improve OneShotAITux! A few ground rules before you code.
 
 ## Ground rules
 
-1. **Standard library only.** No new dependencies, ever. `cowsay` is a
-   soft, optional dep for the bubble (embedded ASCII fallback required).
+1. **Standard library only.** No new dependencies, ever. The boxed
+   panel is drawn in-process; keep `cowsay` out of the runtime path.
 2. **Keyless by default.** Anonymous Kilo gateway access must keep working
    for free models (`:free` suffix or `isFree`). Never hardcode a specific
    free model id — availability churns; auto-pick from the live catalog.
 3. **One-shot means one-shot.** No REPL, no sessions, no shell execution.
    One prompt in, one answer out, printed once.
-4. **Match the existing layout**: `ohaitux.py` (gateway + bubble),
+4. **Match the existing layout**: `ohaitux.py` (gateway + boxed panel),
    `tests/test_ohaitux.py`. Pure helpers (`is_free_model`,
-   `pick_free_model`, `model_candidates`, `cowsay_tux` fallback) stay
+   `pick_free_model`, `model_candidates`, `boxed_tux`) stay
    pure and testable headlessly.
 5. **Tux stays friendly.** This is the answering sibling of OhMyTux —
    helpful, concise, never roasty.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ohaitux"
 version = "0.1.0"
-description = "One-shot Kilo gateway chat, keyless. Tux answers in a cowsay bubble. Stdlib only."
+description = "One-shot Kilo gateway chat, keyless. Tux answers in a boxed panel. Stdlib only."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
