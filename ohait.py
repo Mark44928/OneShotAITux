@@ -130,22 +130,25 @@ def wrap_text(text, width):
     return lines
 
 
-def boxed_tux(answer, model_id, width=64):
+def boxed_tux(answer, model_id, width=None):
     """Rounded box, ` Tux ` label on the top-left border, answer inside,
-    Tux figure below the box. Model credit sits under the figure."""
+    Tux figure below the box. Width fits the terminal (max 72 cols);
+    paragraphs in the answer are preserved."""
+    if width is None:
+        width = min(72, max(40, shutil.get_terminal_size((64, 24)).columns - 2))
     inner = max(20, width - 4)  # space between │ │ with 1-col padding each side
     title = " Tux "
     note = f"(via {model_id} · Kilo free gateway)" if model_id else "(offline — gateway unreachable or --offline)"
     top_inner = max(0, width - len(title))
     lines = [f"╭{title}{'─' * top_inner}╮"]
-    for chunk in wrap_text(answer, inner):
-        lines.append(f"│ {chunk:<{inner}} │")
+    for para in str(answer).split("\n"):
+        for chunk in wrap_text(para, inner):
+            lines.append(f"│ {chunk:<{inner}} │")
     lines.append(f"╰{'─' * width}╯")
     lines.append("")
     lines.extend(TUX.strip("\n").splitlines())
     lines.append(note)
     return "\n".join(lines)
-
 
 def ai_ask(text, model_id, system, on_token=None, timeout=ROAST_TIMEOUT):
     """One chat completion (streaming when on_token given). Returns text."""

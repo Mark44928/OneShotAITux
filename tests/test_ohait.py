@@ -46,7 +46,7 @@ check("box has Tux corner label", b.splitlines()[0].startswith("╭ Tux "))
 check("box contains answer + figure", "hello bubble world" in b and ".--." in b)
 check("box credit line", "(via acme/test:free" in b)
 long_box = ohait.boxed_tux("word " * 40, None)
-check("box wraps long answers", all(len(ln) <= 66 for ln in long_box.splitlines()[1:-8] if ln.startswith("│")))
+check("box wraps long answers", all(len(ln) <= 80 for ln in long_box.splitlines() if ln.startswith("│")))
 
 # --- CLI behavior ---
 def run(args, inp=None):
