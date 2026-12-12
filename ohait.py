@@ -38,7 +38,7 @@ GATEWAY = "https://ai-gateway.kilo.ai/api/v1"
 ROAST_TIMEOUT = 30
 MODELS_TIMEOUT = 15
 MAX_INPUT_CHARS = 8000
-MAX_TOKENS = 1000
+MAX_TOKENS = 2000
 
 TUX = r"""
       .--.
