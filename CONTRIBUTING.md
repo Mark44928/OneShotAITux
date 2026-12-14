@@ -33,5 +33,5 @@ Thanks for wanting to improve OneShotAITux! A few ground rules before you code.
 
 ## Reporting issues
 
-Open an issue with your command line, `python3 --version`, Termux vs Linux,
-and whether `--offline` reproduces it. Never paste secrets.
+Open an issue with your command line, `python3 --version`, and whether the
+gateway was reachable. Never paste secrets.

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/env python3
-"""OneShotAITux tests: pure helpers + pipe behavior. Live test skips offline."""
+"""OneShotAITux tests: pure helpers + pipe behavior. Live test skips when gateway unreachable."""
 import os
 import subprocess
 import sys
@@ -36,16 +36,15 @@ check("pick honors pinned", ohait.pick_free_model(fake, "acme/slow:free") == "ac
 check("candidates pinned first", ohait.model_candidates(fake, "acme/slow:free")[0] == "acme/slow:free")
 check("candidates dedup + free only", ohait.model_candidates(fake) == ["acme/fast:free", "acme/slow:free", "acme/other"])
 
-# --- offline answer (pure) ---
-line, model_id = ohait.ask("Hi!", offline=True)
-check("offline hint non-empty, no model", model_id is None and "offline" in line.lower())
+# --- no offline fallback ---
+check("OFFLINE_HINT removed", not hasattr(ohait, "OFFLINE_HINT"))
 
 # --- boxed layout (pure) ---
 b = ohait.boxed_tux("hello bubble world", "acme/test:free")
 check("box has Tux corner label", b.splitlines()[0].startswith("╭ Tux "))
 check("box contains answer + figure", "hello bubble world" in b and ".--." in b)
 check("box credit line", "(via acme/test:free" in b)
-long_box = ohait.boxed_tux("word " * 40, None)
+long_box = ohait.boxed_tux("word " * 40, "acme/test:free")
 check("box wraps long answers", all(len(ln) <= 80 for ln in long_box.splitlines() if ln.startswith("│")))
 
 # --- CLI behavior ---
@@ -57,28 +56,17 @@ def run(args, inp=None):
         input=inp, text=True, capture_output=True, timeout=30, env=env,
     )
 
-r = run(["--offline", "Hi!"])
-check("offline one-shot exit 0", r.returncode == 0)
-check("offline shows boxed Tux", "o_o" in r.stdout and ".--." in r.stdout and "╭ Tux " in r.stdout)
-check("offline labels offline", "offline" in r.stdout.lower())
-
-r = run(["--offline"], inp="Hi!\n")
-check("piped prompt offline exit 0", r.returncode == 0 and "offline" in r.stdout.lower())
-
 r = run([])
 check("no prompt shows help exit 0", r.returncode == 0 and "OneShotAITux" in r.stdout)
 
-r = run(["--offline", "--code", "fizzbuzz"])
-check("code offline exit 0", r.returncode == 0)
-
-# --- live gateway (skips when offline/rate-limited) ---
+# live gateway (skips when unreachable/rate-limited)
 try:
     models = ohait.fetch_free_models(timeout=10)
     check("live free models found", len(models) >= 1)
     line, used = ohait.ask("Reply with exactly: pong")
     check("live answer non-empty", bool(line.strip()) and used is not None)
     check("live answer mentions pong-ish", "pong" in line.lower() or len(line) > 3)
-except Exception as exc:
+except ohait.GatewayUnavailable as exc:
     print(f"skip live gateway: {exc!r}")
 
 print(f"\n{passed} passed, {failed} failed")

@@ -15,11 +15,11 @@ Tiny Python CLI (stdlib only, no deps, no build): one-shot Kilo gateway chat. `o
 
 - **Stdlib only.** No `pip install`. `urllib` + `json` + SSE parsing is the whole stack. No soft deps: the box is drawn in-process (embedded ASCII Tux below it)..
 - **Keyless by default.** Anonymous gateway access works only for free models (`:free` suffix or `isFree: true`). Zero pricing alone is NOT enough (some paid ids price prompt at 0 but still 401 keyless). `KILO_API_KEY` is optional opt-in.
-- **Never hardcode a free model.** Free availability churns. Auto-pick follows the gateway `/models` catalog order / `preferredIndex`; fall through remaining free models on empty/failed replies, then the offline hint. `--list-models` is the live source of truth.
+- **Never hardcode a free model.** Free availability churns. Auto-pick follows the gateway `/models` catalog order / `preferredIndex`; fall through remaining free models on empty/failed replies. If every candidate fails, raise `GatewayUnavailable` — no canned fallback. `--list-models` is the live source of truth.
 - **One-shot means one-shot.** No REPL, no sessions, no shell execution. Print the answer once (boxed Tux panel on stdout); thinking line only on a tty and always cleared before printing. Never stream tokens over a printed bubble.
 - **Tokens:** `max_tokens` is 1000 (reasoning models burn tokens thinking; 120/300 produced empty replies). Input capped at `MAX_INPUT_CHARS`. Keep caps.
 - **`make check` is the gate**: py_compile + full test suite incl. live-gateway smoke (skips cleanly offline). It must stay fast and green.
-- Prompts are sent to the gateway model. Never log/store them. `--offline` sends nothing.
+- Prompts are sent to the gateway model. Never log/store them. If the gateway is unreachable, the answer is skipped with a clear error.
 
 ## Commands
 

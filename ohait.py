@@ -12,7 +12,6 @@
  Usage:
     ohait "prompt"          one-shot chat (streaming on a tty)
     ohait --code "prompt"   code-only answer
-    ohait --offline         (no network mode) prints Tux + help hint
     ohait --model ID        pin a model id (default: auto-pick free)
     ohait --list-models     list free models the gateway offers
     ohait --no-color        plain output (also honors NO_COLOR)
@@ -39,8 +38,8 @@ ROAST_TIMEOUT = 30
 MODELS_TIMEOUT = 15
 MAX_INPUT_CHARS = 8000
 MAX_TOKENS = 2000
-MAX_MODEL_FAILURES = 2  # stop after 2 stalled models, go offline
-ATTEMPT_BUDGET_SEC = 20  # whole gateway attempt (catalog + models); then offline
+MAX_MODEL_FAILURES = 2  # stop after 2 stalled models and report the failure
+ATTEMPT_BUDGET_SEC = 20  # whole gateway attempt (catalog + models); then report failure
 
 TUX = r"""
       .--.
@@ -52,10 +51,7 @@ TUX = r"""
   \___)=(___/
 """
 
-OFFLINE_HINT = (
-    "I'm offline right now (gateway unreachable, or --offline). "
-    "Fix the network or drop --offline and ask again — Tux will answer."
-)
+
 
 CHAT_SYSTEM = "You are Tux, the friendly Linux penguin assistant. Answer helpfully and concisely."
 CODE_SYSTEM = "You are Tux, a coding assistant. Output ONLY valid code, no markdown fences, no explanation."
@@ -221,30 +217,41 @@ def ai_ask(text, model_id, system, on_token=None, timeout=ROAST_TIMEOUT):
         return answer
 
 
-def ask(text, system=CHAT_SYSTEM, offline=False, pinned=None, on_token=None):
-    """Return (answer, model_id_or_None). Never raises."""
-    if not offline:
+class GatewayUnavailable(Exception):
+    pass
+
+
+def ask(text, system=CHAT_SYSTEM, pinned=None, on_token=None):
+    """Return (answer, model_id). Raises GatewayUnavailable on failure.
+
+    Tries the pinned/auto-picked free model first, then falls through
+    the remaining free models until one answers with real content.
+    No canned fallback: if every candidate fails, the caller reports it.
+    """
+    import time as _time
+    deadline = _time.monotonic() + ATTEMPT_BUDGET_SEC
+    try:
+        models = fetch_free_models(timeout=max(3, int(deadline - _time.monotonic())))
+    except Exception as exc:
+        raise GatewayUnavailable(f"could not list free models: {exc}") from exc
+    failures = 0
+    last_error = None
+    for model_id in model_candidates(models, pinned):
+        remaining = deadline - _time.monotonic()
+        if remaining <= 1:
+            break
         try:
-            models = fetch_free_models()
-        except Exception:
-            models = []
-        failures = 0
-        import time as _time
-        deadline = _time.monotonic() + ATTEMPT_BUDGET_SEC
-        failures = 0
-        for model_id in model_candidates(models, pinned):
-            remaining = deadline - _time.monotonic()
-            if remaining <= 1:
-                break  # budget spent: offline hint beats another stalled model
-            try:
-                return ai_ask(text, model_id, system, on_token=on_token,
-                              timeout=max(3, int(remaining))), model_id
-            except Exception:
-                failures += 1
-                if failures >= MAX_MODEL_FAILURES:
-                    break
-                continue
-    return OFFLINE_HINT, None
+            return ai_ask(text, model_id, system, on_token=on_token,
+                          timeout=max(3, int(remaining))), model_id
+        except Exception as exc:
+            last_error = exc
+            failures += 1
+            if failures >= MAX_MODEL_FAILURES:
+                break
+            continue
+    if not model_candidates(models, pinned):
+        raise GatewayUnavailable("no free models returned by the gateway")
+    raise GatewayUnavailable(f"every free model failed (last: {last_error})")
 
 
 def show_answer(line, model_id, color):
@@ -258,11 +265,11 @@ def show_answer(line, model_id, color):
     print(boxed)
 
 
-def ask_with_thinking(text, system, offline, pinned, color, out, stream):
+def ask_with_thinking(text, system, pinned, color, out, stream):
     """Ask; on a tty show one `thinking…` line, always cleared after."""
     live = color and out.isatty() and stream
     if not live:
-        return ask(text, system=system, offline=offline, pinned=pinned,
+        return ask(text, system=system, pinned=pinned,
                    on_token=None)
     stop = threading.Event()
     streamed = []
@@ -282,7 +289,7 @@ def ask_with_thinking(text, system, offline, pinned, color, out, stream):
     t.start()
     try:
         # stream into buffer only (thinking owns the line); print after clear
-        result = ask(text, system=system, offline=offline, pinned=pinned, on_token=emit)
+        result = ask(text, system=system, pinned=pinned, on_token=emit)
     finally:
         stop.set()
         t.join(timeout=1)
@@ -299,7 +306,6 @@ HELP = """OneShotAITux — one-shot Kilo chat. Tux answers, nothing else.
 
 Options:
     --code           code-only answer
-    --offline        no network (prints Tux + offline hint)
     --model ID       pin a model id (default: auto-pick free; see --list-models)
     --list-models    list free models from the Kilo gateway
     --no-stream      wait for the full answer, then print it
@@ -314,7 +320,6 @@ def main(argv=None):
     ap = argparse.ArgumentParser(add_help=True, description="OneShotAITux one-shot chat.")
     ap.add_argument("prompt", nargs="*", help="one-shot prompt (or pipe via stdin)")
     ap.add_argument("--code", action="store_true", help="code-only answer")
-    ap.add_argument("--offline", action="store_true", help="no network")
     ap.add_argument("--model", default=None, help="pin a free model id")
     ap.add_argument("--list-models", action="store_true", help="list free gateway models")
     ap.add_argument("--no-stream", action="store_true", help="wait for full answer")
@@ -345,20 +350,22 @@ def main(argv=None):
     pinned = (args.model or os.environ.get("ONESHOT_MODEL")
               or os.environ.get("SKILO_MODEL") or None)
     system = CODE_SYSTEM if args.code else CHAT_SYSTEM
-    stream = not args.no_stream and sys.stdout.isatty() and not args.offline
+    stream = not args.no_stream and sys.stdout.isatty()
 
-    if args.offline:
-        line, model_id = OFFLINE_HINT, None
-    elif stream:
-        # TTY: thinking line while streaming into a buffer, then bubble.
-        line, model_id = ask_with_thinking(prompt, system, False, pinned, color, sys.stdout, True)
-    elif args.no_stream:
-        line, model_id = ask(prompt, system=system, offline=False, pinned=pinned)
-    else:
-        # Piped stdout: still stream (first tokens ~1s vs 10-40s waits),
-        # buffer silently so the box still prints once, complete.
-        line, model_id = ask(prompt, system=system, offline=False, pinned=pinned,
-                             on_token=lambda _tok: None)
+    try:
+        if stream:
+            # TTY: thinking line while streaming into a buffer, then bubble.
+            line, model_id = ask_with_thinking(prompt, system, pinned, color, sys.stdout, True)
+        elif args.no_stream:
+            line, model_id = ask(prompt, system=system, pinned=pinned)
+        else:
+            # Piped stdout: still stream (first tokens ~1s vs 10-40s waits),
+            # buffer silently so the box still prints once, complete.
+            line, model_id = ask(prompt, system=system, pinned=pinned,
+                                 on_token=lambda _tok: None)
+    except GatewayUnavailable as exc:
+        print(f"Tux couldn't answer — {exc}. Check your network and try again.", file=sys.stderr)
+        return 1
     show_answer(line, model_id, color)
     return 0
 

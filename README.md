@@ -65,7 +65,6 @@ $ ohait "Hi!"
 | `--model ID` | pin a model id |
 | `--no-stream` | wait for the full answer |
 | `--list-models` | list free models |
-| `--offline` | no network (Tux + offline hint) |
 | `--no-color` | plain output (also honors `NO_COLOR`) |
 
 ## Privacy
@@ -75,7 +74,7 @@ Your prompt is sent to the gateway model you (or auto-pick) chose. Don't send se
 ## Tests
 
 ```bash
-make check   # compile + unit tests + pipe behavior (live test skips when offline)
+make check   # compile + unit tests + pipe behavior (live test skips when the gateway is unreachable)
 ```
 
 ## Related Mark44928 projects
