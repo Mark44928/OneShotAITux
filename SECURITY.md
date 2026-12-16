@@ -1,7 +1,7 @@
 # Security policy
 
 <!-- Project: Mark44928/OneShotAITux -->
-OneShotAITux sends your one-shot prompt to a Kilo gateway free model (chosen by auto-pick). It stores nothing locally and needs no credentials; `KILO_API_KEY` is optional and only sent to the gateway over HTTPS.
+OneShotAITux sends your one-shot prompt to a Kilo gateway free model (chosen by auto-pick). It stores nothing locally by default and needs no credentials; `KILO_API_KEY` is optional and only sent to the gateway over HTTPS. If you opt in with `--save` or `ONESHOT_HISTORY=1`, answers (never prompts) are appended to `~/.local/state/ohait/history.jsonl` (override with `OHAIT_HISTORY_FILE`): mode 0600, trimmed to the last 20 entries, delete with `--history-clear`.
 
 Privacy notes:
 - Do not submit secrets, tokens, private logs, or personal data. If the gateway is unreachable, the answer is skipped and Tux says so.

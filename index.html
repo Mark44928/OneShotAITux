@@ -44,6 +44,8 @@ ul{padding-left:1.25rem}
 echo "explain this code" | ohait
 ohait --code "fizzbuzz in python" &gt; fizz.py
 ohait --list-models
+ohait --offline "Hi!"   # no network: Tux says so in a panel
+ohait --save "Hi!" &amp;&amp; ohait --last   # opt-in local history (answers only)
 make install</pre>
 
 <h2>Real output</h2>
@@ -63,7 +65,7 @@ make install</pre>
 <p>(Auto-picked model varies; the answer is generated live.)</p>
 
 <h2>How it works</h2>
-<p>Fetches the Kilo catalog, filters to free models (<code>:free</code> / <code>isFree</code>), auto-picks one, streams the answer. On a tty a single <code>thinking…</code> line clears before the bubble prints. Gateway down? Tux says so plainly and exits 1.</p>
+<p>Fetches the Kilo catalog, filters to free models (<code>:free</code> / <code>isFree</code>), auto-picks one, streams the answer. On a tty a single <code>thinking…</code> line clears before the box prints. Transient hiccups (timeouts, 429, 5xx) are retried once per model; gateway down? Tux says what went wrong and exits 1. <code>--offline</code> skips the network entirely, and opt-in <code>--save</code> history keeps your last 20 answers locally — never your prompts.</p>
 
 <h2>More from Mark44928</h2>
 <ul>

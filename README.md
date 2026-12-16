@@ -25,6 +25,8 @@ python3 ohait.py "Hi!"
 echo "explain this code" | python3 ohait.py
 python3 ohait.py --code "fizzbuzz in python" > fizz.py
 python3 ohait.py --list-models   # today's free models (keyless)
+python3 ohait.py --offline "Hi!" # no network: Tux says so in a panel
+python3 ohait.py --save "Hi!" && python3 ohait.py --last  # opt-in local history
 make install                       # -> $PREFIX/bin/ohait (Termux default)
 ```
 
@@ -32,8 +34,8 @@ make install                       # -> $PREFIX/bin/ohait (Termux default)
 
 1. You ask: `ohait "prompt"` (or pipe text on stdin; pipe + prompt combine).
 2. OneShotAITux fetches the [Kilo AI Gateway](https://kilo.ai/docs/gateway) catalog (`GET /api/v1/models`, no auth), filters to **free** models (`:free` suffix or `isFree`), and auto-picks one (`preferredIndex` wins). Failures fall through to the next free model.
-3. It streams the answer in (`POST /chat/completions`, `stream: true`, `max_tokens: 1000`). On a terminal a single `thinking…` line animates in place, then clears when the answer lands.
-4. The answer prints **once**, inside a boxed Tux panel (rounded box drawn in-process, Tux figure below it). Answers are written for tty streaming; piped stdout gets the full answer at once.
+3. It streams the answer in (`POST /chat/completions`, `stream: true`, `max_tokens: 2000`). On a terminal a single `thinking…` line (with elapsed seconds) animates in place, then clears when the answer lands. Transient gateway hiccups — timeouts, HTTP 429, HTTP 5xx — are retried once per model before falling through to the next free model; the failure message tells you what actually went wrong (offline vs rate-limited vs auth).
+4. The answer prints **once**, inside a boxed Tux panel (rounded box drawn in-process, Tux figure below it), with line breaks and code indentation preserved. Answers are written for tty streaming; piped stdout gets the full answer at once.
 
 No key needed for free models (anonymous allowance: 200 req/h/IP). Optional `KILO_API_KEY` unlocks paid models too. Pin one with `--model ID`, `ONESHOT_MODEL`, or `SKILO_MODEL`. Don't hardcode a free model id — availability churns; `--list-models` is the live truth.
 
@@ -65,11 +67,40 @@ $ ohait "Hi!"
 | `--model ID` | pin a model id |
 | `--no-stream` | wait for the full answer |
 | `--list-models` | list free models |
+| `--offline` | skip the gateway entirely (no network call, exit 0) |
+| `--save` | append this answer to the local history (opt-in) |
+| `--last` | reprint the last saved answer (no gateway call) |
+| `--history-clear` | delete the local history file |
 | `--no-color` | plain output (also honors `NO_COLOR`) |
+| `--version` | print the version |
+
+## Offline mode
+
+`ohait --offline "Hi!"` never touches the network: Tux prints an offline
+panel and exits 0. Handy on a dead connection, in CI, or when you just
+want the panel without burning the anonymous rate limit. Gateway errors
+during a normal run are classified for you — offline vs rate-limited vs
+auth vs server — so the exit-1 message says what to do next.
+
+## Local history (opt-in)
+
+By default nothing is stored. With `--save` (or `ONESHOT_HISTORY=1` to
+auto-save every answer), each answer is appended to
+`~/.local/state/ohait/history.jsonl` (override with `OHAIT_HISTORY_FILE`):
+
+```bash
+ohait --save "what is a monad?"   # answer + model + timestamp, nothing else
+ohait --last                      # reprint it later, no gateway call
+ohait --history-clear             # wipe the file
+```
+
+**Prompts are never stored** — only the answer, the model id, and a
+timestamp. The file is capped at the last 20 entries (long answers
+truncated), created with mode 0600, and written atomically.
 
 ## Privacy
 
-Your prompt is sent to the gateway model you (or auto-pick) chose. Don't send secrets, tokens, or private logs. Some free providers log prompts.
+Your prompt is sent to the gateway model you (or auto-pick) chose. Don't send secrets, tokens, or private logs. Some free providers log prompts. Locally, nothing is stored unless you opt in with `--save` / `ONESHOT_HISTORY=1` (answers only, never prompts — see [Local history](#local-history-opt-in)).
 
 ## Tests
 
