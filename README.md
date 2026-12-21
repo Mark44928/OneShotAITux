@@ -4,6 +4,8 @@
 
 **One-shot Kilo gateway chat. Keyless. Tux answers, nothing else.** · [**Live page**](https://mark44928.github.io/OneShotAITux/)
 
+![OneShotAITux (live site)](docs/screenshot-web.png)
+
 ```bash
 ohait "Hi!"
 # ╭ Tux ───────────────────────────────────────────╮
