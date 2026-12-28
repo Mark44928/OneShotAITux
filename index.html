@@ -33,6 +33,11 @@ footer{color:var(--muted);font-size:.85rem;margin-top:3rem}
 ul{padding-left:1.25rem}
 @media(max-width:600px){body{margin:0;border-radius:0;padding:1.5rem}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OneShotAITux">
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </head>
 <body>
 <h1>OneShotAITux</h1>
