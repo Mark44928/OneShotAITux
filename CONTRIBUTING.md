@@ -1,6 +1,6 @@
 # Contributing to OneShotAITux
 
-Thanks for wanting to improve OneShotAITux! A few ground rules before you code.
+Thanks for helping out. Here is what the project expects before you touch the code.
 
 ## Ground rules
 
@@ -8,20 +8,20 @@ Thanks for wanting to improve OneShotAITux! A few ground rules before you code.
    panel is drawn in-process; keep `cowsay` out of the runtime path.
 2. **Keyless by default.** Anonymous Kilo gateway access must keep working
    for free models (`:free` suffix or `isFree`). Never hardcode a specific
-   free model id — availability churns; auto-pick from the live catalog.
+   free model id: availability churns, so auto-pick from the live catalog.
 3. **One-shot means one-shot.** No REPL, no sessions, no shell execution.
    One prompt in, one answer out, printed once.
 4. **Match the existing layout**: `ohait.py` (gateway + boxed panel),
    `tests/test_ohait.py`. Pure helpers (`is_free_model`,
    `pick_free_model`, `model_candidates`, `boxed_tux`) stay
    pure and testable headlessly.
-5. **Tux stays friendly.** This is the answering sibling of OhMyTux —
+5. **Tux stays friendly.** This is the answering sibling of OhMyTux:
    helpful, concise, never roasty.
 
 ## Getting started
 
 1. Clone and run: `python3 ohait.py "Hi!"`, `python3 ohait.py --help`.
-2. Run the tests: `make check` — compile, unit tests, pipe behavior, and
+2. Run the tests with `make check`: compile, unit tests, pipe behavior, and
    a live-gateway smoke (skips cleanly offline). All must pass.
 3. Optional install: `make install` (-> `$PREFIX/bin`).
 
